@@ -21,12 +21,13 @@
 
 import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View, ScrollView, Switch, Button, Text, TextInput } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View, FlatList, Switch, Button, Text, TextInput } from 'react-native';
+import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import ToastManager, { Toast } from 'toastify-react-native'
 import { Dialog } from 'react-native-simple-dialogs';
 
 import TodoItem, { EMPTY_TODO } from "./items/Todo.js"
+import PageWrapper from './items/PageWrapper.js';
 
 export default function App() {
 
@@ -59,6 +60,11 @@ export default function App() {
     }
   }
 
+  function remove(id) {
+    setTodos(todos.filter(t => t.id !== id));
+    setToggling(null); // Fermer le Dialog après suppression
+  }
+
   function toggle(id) {
     setTodos(
         todos.map( t => {
@@ -68,7 +74,6 @@ export default function App() {
                     done : !t.done
                 }
             }
-
             return t;
         })
     )
@@ -82,22 +87,22 @@ export default function App() {
             </View>
         )
     } else {
-      /* Pas la facon ideale pour afficher une liste, simplification pour la demonstration */
       return (
-          <ScrollView style={{ flexGrow: 1 }}>
-          {
-            todos.map((todo, index, array) => {
-              return (
-                <TodoItem
-                  key={todo.id}
-                  todo={ todo }
-                  isLast={ index + 1 == array.length }
-                  setToggling={ setToggling }
-                />
-                )
-            })
-          }
-          </ScrollView>
+          <FlatList                   // <ScrollView style={{ flexGrow: 1 }}>
+            data={todos}              //   todos.map((todo, index, array) => {
+            keyExtractor={(todo) => todo.id}
+            extraData={todos}         // permet de re-render quand todos change
+            renderItem={({ item, index }) => (        //     return (
+              <TodoItem               //       <TodoItem
+                todo={item}           //         key={todo.id}
+                toggle={toggle}
+                isLast={index + 1 === todos.length}     //...
+                setToggling={setToggling}               //...
+              />
+            )}
+            ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+            contentContainerStyle={{ paddingVertical: 16 }}
+          />                          // </ScrollView>
       )
     }
   }
@@ -108,24 +113,18 @@ export default function App() {
         <ToastManager />
 
         <SafeAreaProvider>
-            <SafeAreaView style={styles.container}>
-
-              <Text style={{ fontSize: 28, fontWeight: 'bold', textAlign: 'center' }}>Todoer Starter</Text>
-
+            <PageWrapper title="Todoer Starter" footer="© 2025 Todo App">
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-
                 <TextInput
                   style={[styles.input, { height: 48, flexGrow: 1 }]}
                   placeholder='New task'
                   value={ newTodo.name ?? ''}
                   onChangeText={ (text) => setNewTodo({...newTodo, name: text}) }
                 />
-
                 <Switch
                   value={ newTodo.done }
                   onValueChange={ checked => setNewTodo({...newTodo, done: checked}) }
                 />
-
               </View>
 
               <TextInput
@@ -137,43 +136,47 @@ export default function App() {
               />
 
               <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
-              {/* Envelopper dans une View pour eviter une largeur de 100% */}
-
-                  <Button
-                    title='Add'
-                    color='green'
-                    onPress={ add }
-                  />
-
+                <Button
+                  title='Add'
+                  color='green'
+                  onPress={ add }
+                />
               </View>
 
               { list() }
+            </PageWrapper>
 
-              <Dialog
-                title={ toggling?.name }
-                visible={ !!toggling }
-                onTouchOutside={ () => setToggling(null) }
-                animationType="fade"
-              >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 32 }}>
-                  <Button title="Cancel" color="gray" onPress={ () => setToggling(null) } />
-                  <Button title={ toggling?.done ? 'Incomplete' : 'Completed' } onPress={ () => { setToggling(false); toggle(toggling?.id); } } />
-                </View>
-              </Dialog>
+            <Dialog
+              title={ toggling?.name }
+              visible={ !!toggling }
+              onTouchOutside={ () => setToggling(null) }
+              animationType="fade"
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 32 }}>
+                <Button title="Cancel" color="gray" onPress={ () => setToggling(null) } />
+                <Button
+                  title={ toggling?.done ? 'Incomplete' : 'Completed' }
+                  onPress={ () => {
+                    setToggling(null);
+                    toggle(toggling?.id);
+                  }}
+                />
+                <Button 
+                  title="Delete" 
+                  color="red" 
+                  onPress={ () => {
+                    remove(toggling?.id);
+                  }} 
+                />
+              </View>
+            </Dialog>
 
-            </SafeAreaView>
         </SafeAreaProvider>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    gap: 16,
-    justifyContent: 'center',
-    padding: 16,
-  },
   input: {
     borderWidth: 1,
     borderColor: 'lightgray',

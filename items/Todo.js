@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View, TouchableHighlight, ScrollView, Switch, Button, Text, TextInput } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import ToastManager, { Toast } from 'toastify-react-native'
 import { Dialog } from 'react-native-simple-dialogs';
 import { Ionicons } from '@expo/vector-icons';
@@ -40,6 +39,7 @@ export default function TodoItem({ todo, isLast, setToggling }) {
     </TouchableHighlight>
   )
 }
+
 const styles = StyleSheet.create({
   text: {
     fontSize: 18,
